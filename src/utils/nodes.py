@@ -33,8 +33,10 @@ def create_analysts(state: GenerateAnalystsState):
         feedback=interrupt({
             "instructions":f"The provided number of analysts exceeds the maximum allowed. Please provide a positive count, less than or equal to {MAX_ANALYSTS}"
         })
-
-        analyst_count=int(feedback)
+        try:
+            analyst_count=int(feedback)
+        except(TypeError, ValueError):
+            continue
         max_analysts=analyst_count
 
     #enforce structured ouytput
