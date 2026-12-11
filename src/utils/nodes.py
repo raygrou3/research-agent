@@ -12,6 +12,7 @@ from src.utils.prompts import (
     intro_conclusion_instructions,
     report_writer_instructions
     )
+from src.utils.config import MAX_ANALYSTS
 from langchain.messages import SystemMessage, HumanMessage
 from langchain_core.messages import get_buffer_string
 from langchain_tavily import TavilySearch
@@ -25,7 +26,18 @@ def create_analysts(state: GenerateAnalystsState):
     """
     topic=state.get("topic")
     max_analysts=state.get("max_analysts")
+    if not max_analysts:
+        max_analysts=0
     human_analyst_feedback=state.get("human_analyst_feedback","")
+    while (max_analysts<=0 or max_analysts>MAX_ANALYSTS):
+        feedback=interrupt({
+            "instructions":f"The provided number of analysts is not allowed. Please provide a positive count, less than or equal to {MAX_ANALYSTS}"
+        })
+        try:
+            analyst_count=int(feedback)
+        except(TypeError, ValueError):
+            continue
+        max_analysts=analyst_count
 
     #enforce structured ouytput
     structured_llm=llm.with_structured_output(Perspectives)
@@ -40,7 +52,10 @@ def create_analysts(state: GenerateAnalystsState):
     #generate analysts
     analysts=structured_llm.invoke([SystemMessage(content=system_message)]+[HumanMessage(content="Please generate the set of analysts")])
 
-    return {"analysts":analysts.analysts}
+    return {
+        "analysts":analysts.analysts[:MAX_ANALYSTS], 
+        "max_analysts":max_analysts
+    }
 
 def human_feedback(state: GenerateAnalystsState):
     """
