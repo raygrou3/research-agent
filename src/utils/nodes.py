@@ -12,6 +12,7 @@ from src.utils.prompts import (
     intro_conclusion_instructions,
     report_writer_instructions
     )
+from src.utils.config import MAX_ANALYSTS
 from langchain.messages import SystemMessage, HumanMessage
 from langchain_core.messages import get_buffer_string
 from langchain_tavily import TavilySearch
@@ -28,9 +29,9 @@ def create_analysts(state: GenerateAnalystsState):
     if not max_analysts:
         max_analysts=1
     human_analyst_feedback=state.get("human_analyst_feedback","")
-    while (max_analysts<=0 or max_analysts>3):
+    while (max_analysts<=0 or max_analysts>MAX_ANALYSTS):
         feedback=interrupt({
-            "instructions":"The provided number of analysts exceeds the maximum allowed. Please provide a positive count, less than or equal to 3"
+            "instructions":f"The provided number of analysts exceeds the maximum allowed. Please provide a positive count, less than or equal to {MAX_ANALYSTS}"
         })
 
         analyst_count=int(feedback)

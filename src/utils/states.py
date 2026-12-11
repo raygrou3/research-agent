@@ -5,14 +5,14 @@ from src.utils.objects import Analyst
 import operator
 
 
-
+#State used only for creating_analysts graph
 class GenerateAnalystsState(TypedDict):
     topic: str # research topic
     max_analysts: int # Number of analysts
     human_analyst_feedback: NotRequired[Optional[str]] # Feedback of human for what is generated
     analysts: NotRequired[List[Analyst]] # List of all analysts
 
-
+#state for subgraph execution
 class InterviewState(MessagesState):
     max_num_turns: int # NUmber of turns of conversations
     context: Annotated[list,operator.add] #source of documentations
@@ -20,6 +20,7 @@ class InterviewState(MessagesState):
     interview: str #transcript
     sections: list #
 
+#state for main graph execution
 class ResearchGraphState(TypedDict):
     topic: str # research topic
     max_analysts: int # Number of analysts
