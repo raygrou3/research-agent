@@ -27,11 +27,11 @@ def create_analysts(state: GenerateAnalystsState):
     topic=state.get("topic")
     max_analysts=state.get("max_analysts")
     if not max_analysts:
-        max_analysts=1
+        max_analysts=0
     human_analyst_feedback=state.get("human_analyst_feedback","")
     while (max_analysts<=0 or max_analysts>MAX_ANALYSTS):
         feedback=interrupt({
-            "instructions":f"The provided number of analysts exceeds the maximum allowed. Please provide a positive count, less than or equal to {MAX_ANALYSTS}"
+            "instructions":f"The provided number of analysts is not allowed. Please provide a positive count, less than or equal to {MAX_ANALYSTS}"
         })
         try:
             analyst_count=int(feedback)
@@ -53,7 +53,7 @@ def create_analysts(state: GenerateAnalystsState):
     analysts=structured_llm.invoke([SystemMessage(content=system_message)]+[HumanMessage(content="Please generate the set of analysts")])
 
     return {
-        "analysts":analysts.analysts, 
+        "analysts":analysts.analysts[:MAX_ANALYSTS], 
         "max_analysts":max_analysts
     }
 
