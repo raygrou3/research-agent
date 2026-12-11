@@ -1,0 +1,32 @@
+from typing_extensions import TypedDict, NotRequired, Annotated
+from langgraph.graph import MessagesState
+from typing import Optional, List
+from src.utils.objects import Analyst
+import operator
+
+
+
+class GenerateAnalystsState(TypedDict):
+    topic: str # research topic
+    max_analysts: int # Number of analysts
+    human_analyst_feedback: NotRequired[Optional[str]] # Feedback of human for what is generated
+    analysts: NotRequired[List[Analyst]] # List of all analysts
+
+
+class InterviewState(MessagesState):
+    max_num_turns: int # NUmber of turns of conversations
+    context: Annotated[list,operator.add] #source of documentations
+    analyst: Analyst #analysts
+    interview: str #transcript
+    sections: list #
+
+class ResearchGraphState(TypedDict):
+    topic: str # research topic
+    max_analysts: int # Number of analysts
+    human_analyst_feedback: NotRequired[Optional[str]] # Feedback of human for what is generated
+    analysts: NotRequired[List[Analyst]] # List of all analysts
+    sections: Annotated[list,operator.add]
+    introduction: str
+    content: str #for final report
+    conclusion: str
+    final_report:str
