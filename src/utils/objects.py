@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List,Optional
 
 #creating our lanalyst object.
 
@@ -19,3 +19,9 @@ class Perspectives(BaseModel):
 
 class SearchQuery(BaseModel):
     search_query: str = Field(description="search query for retrieval")
+
+
+class HumanFeedback(BaseModel):
+    topic: str | None= Field(description="Topic of the interview given by user", default=None)
+    max_analysts: int | None= Field(description="Maximum number of analysts to be created", default=None)
+    human_analyst_feedback: str =Field(description="The entire human feedback given verbatim")

@@ -1,9 +1,10 @@
 from dotenv import load_dotenv
 from src.utils.states import GenerateAnalystsState, InterviewState, ResearchGraphState
 from src.utils.models import llm
-from src.utils.objects import Analyst, Perspectives, SearchQuery
+from src.utils.objects import Analyst, Perspectives, SearchQuery, HumanFeedback
 from src.utils.prompts import (
     analyst_instruction, 
+    human_feedback_parser,
     question_instructions, 
     search_instructions, 
     answer_instructions, 
@@ -55,18 +56,35 @@ def human_feedback(state: GenerateAnalystsState):
         "instructions":"Return feedback to regenerate analysts or return empty/perfect/continue/okay to approve and continue the graph"
     })
 
+    structured_llm=llm.with_structured_output(HumanFeedback)
+
     if feedback is None:
         return {"human_analyst_feedback":None}
 
     if isinstance(feedback,str):
         feedback=feedback.strip()
+        system_message=human_feedback_parser.format(feedback=feedback)
 
         if feedback=="":
             return {"human_analyst_feedback":None}
         if feedback.lower() in {"perfect","continue","yes","okay"}:
             return {"human_analyst_feedback":None}
 
-        return {"human_analyst_feedback":feedback}
+        parsed=structured_llm.invoke([SystemMessage(content=system_message)]+[HumanMessage(content="Parse the given feedback")])
+        #strip to handle whitespace
+        if parsed.topic is not None and parsed.topic.strip() !="" :
+            topic=parsed.topic.strip()
+        else:
+            topic=state.get("topic")
+        if parsed.max_analysts is not None:
+            max_analysts=parsed.max_analysts
+        else:
+            max_analysts=state.get("max_analysts")
+        return {
+            "human_analyst_feedback":feedback,
+            "max_analysts":max_analysts,
+            "topic":topic
+        }
     return {"human_analyst_feedback":None}
 
 
