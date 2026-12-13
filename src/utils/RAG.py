@@ -34,4 +34,17 @@ doc_paths=[
     "sample/path/test.pdf"
 ]
 
-print(read_multiple_pdf(doc_paths))
+# print(read_multiple_pdf(doc_paths))
+
+embeddings=GoogleGenerativeAIEmbeddings(model="gemini-embedding-001")
+vector_store=InMemoryVectorStore(embeddings)
+
+docs=read_multiple_pdf(doc_paths)
+text_splitter=RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+all_splits=text_splitter.split_documents(docs)
+
+print(f"split documentations into {len(all_splits)} chunks")
+
+vector_store.add_documents(documents=all_splits)
+
+print(f"indexed {len(all_splits)} chunks")
