@@ -12,9 +12,9 @@ You are tasked with creating a set of AI analyst personas. Follow these instruct
 
 human_feedback_parser="""
 You are tasked to understand the human feedback given and assign the interpreted feedback to the given schema
-topic: str or None if not present
-max_analysts: int or None if not present
-human_analyst_feedback: str, the entire human feedback string as is.
+topic: str or None if not present (Topic that the user wants to reasearch about.)
+max_analysts: int or None if not present (count of analysts the user wants)
+human_analyst_feedback: str, the entire human feedback string as is. (the feedback of human as is)
 
 the feedback is {feedback}
 """
