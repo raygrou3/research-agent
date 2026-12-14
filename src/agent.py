@@ -1,6 +1,7 @@
 from src.utils.nodes import create_analysts, human_feedback,  write_report, write_introduction, write_conclusion, finalize_report
 from src.utils.states import ResearchGraphState
 from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
 from src.answering_questions import interview_graph
 from src.utils.edges import intiate_all_interviews
 
@@ -26,4 +27,4 @@ builder.add_edge("finalize_report", END)
 
 # Compile
 
-graph = builder.compile()
+graph = builder.compile(checkpointer=InMemorySaver())

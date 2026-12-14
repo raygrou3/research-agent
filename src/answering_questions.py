@@ -9,6 +9,7 @@ from src.utils.nodes import (
 )
 from src.utils.edges import route_messages
 from langgraph.graph import StateGraph, END, START
+from langgraph.checkpoint.memory import InMemorySaver
 
 builder=StateGraph(InterviewState)
 builder.add_node("ask_question",generate_question)
@@ -27,4 +28,4 @@ builder.add_conditional_edges("answer_question",route_messages,['ask_question','
 builder.add_edge("save_interview","write_section")
 builder.add_edge("write_section",END)
 
-interview_graph=builder.compile()
+interview_graph=builder.compile(checkpointer=InMemorySaver())
