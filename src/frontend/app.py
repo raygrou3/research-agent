@@ -21,13 +21,38 @@ def show_analysts(analysts: Perspectives):
 
 st.title("Research Agent")
 
+st.markdown("#### Select data source")
+if "data_source" not in st.session_state:
+    st.session_state.data_source = None
+
+left,middle,right = st.columns(3)
+
+if left.button("Web", width="stretch", key="web"):
+    st.session_state.data_source = "web"
+
+if middle.button("Upload Document", width="stretch", key="upload"):
+    st.session_state.data_source = "upload"
+
+if right.button("Hybrid", width="stretch", key="hybrid"):
+    st.session_state.data_source = "hybrid"
+file=None
+
+if st.session_state.get("data_source") in ["upload","hyprid"]:
+    file=st.file_uploader(label="Uploaded PDF File", key="uploaded_file")
+
+
+if file is not None:
+    st.write("FILE:",file)
+    st.write("TYPE:", type(file))
+
+
 with st.form("user_input"):
-    topic=st.text_input("What topic do you want to research",key="topic")
+    topic=st.text_input("What topic do you want to research?",key="topic")
     max_analysts=st.slider(
         label="How many analysts should be created?",
         min_value=1,
         max_value=MAX_ANALYSTS,
-        value=2,
+        value=1,
         key="max_analysts"
     )
 
@@ -57,7 +82,7 @@ if generate:
         st.rerun()
         
 result=st.session_state.get("analyst_result")
-print(result)
+# print(result)
 
 if result is not None:
     st.subheader("Generated Analysts")
