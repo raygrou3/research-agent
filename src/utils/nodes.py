@@ -12,6 +12,7 @@ from src.utils.prompts import (
     intro_conclusion_instructions,
     report_writer_instructions
     )
+from src.utils.RAG import search_document
 from langchain.messages import SystemMessage, HumanMessage
 from langchain_core.messages import get_buffer_string
 from langchain_tavily import TavilySearch
@@ -255,3 +256,28 @@ def finalize_report(state: ResearchGraphState):
     if sources is not None:
         final_report += "\n\n## Sources\n" + sources
     return {"final_report": final_report}
+
+
+def retrieve_document(state: InterviewState):
+    rag_store_id = state.get("rag_store_id")
+
+    if not rag_store_id:
+        raise ValueError(
+            "Uploaded-document source requires rag_store_id."
+        )
+
+    messages = state.get("messages", [])
+    if not messages:
+        raise ValueError("No conversation query available.")
+
+    query = get_buffer_string(messages)
+    formatted_context = search_document(query, rag_store_id)
+
+    if not formatted_context:
+        formatted_context = (
+            "<Document source=\"uploaded.pdf\">\n"
+            "No relevant text was retrieved from the uploaded document.\n"
+            "</Document>"
+        )
+
+    return {"context": [formatted_context]}
