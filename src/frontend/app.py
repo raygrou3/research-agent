@@ -1,9 +1,13 @@
 from uuid import uuid4
+import hashlib
+import tempfile
+from pathlib import Path
 import streamlit as st
 from langgraph.types import Command
 from src.agent import graph
 from src.utils.objects import Analyst, Perspectives
 from src.utils.config import MAX_ANALYSTS
+from src.utils.RAG import index_pdf
 
 def show_analysts(analysts: Perspectives):
     """function to show analysts in formatted form"""
@@ -35,15 +39,39 @@ if middle.button("Upload Document", width="stretch", key="upload"):
 
 if right.button("Hybrid", width="stretch", key="hybrid"):
     st.session_state.data_source = "hybrid"
-file=None
 
-if st.session_state.get("data_source") in ["upload","hyprid"]:
-    file=st.file_uploader(label="Uploaded PDF File", key="uploaded_file")
+file = None
+pdf_path = None
+rag_store_id = st.session_state.get("rag_store_id")
 
+if st.session_state.get("data_source") in ["upload", "hybrid"]:
+    file = st.file_uploader(
+        label="Uploaded PDF File",
+        type=["pdf"],
+        key="uploaded_file",
+    )
 
-if file is not None:
-    st.write("FILE:",file)
-    st.write("TYPE:", type(file))
+    if file is not None:
+        file_bytes = file.getvalue()
+        file_fingerprint = hashlib.sha256(file_bytes).hexdigest()
+
+        if st.session_state.get("uploaded_file_fingerprint") != file_fingerprint:
+            rag_store_id = str(uuid4())
+            st.session_state["rag_store_id"] = rag_store_id
+            st.session_state["uploaded_file_fingerprint"] = file_fingerprint
+            st.session_state.pop("indexed_rag_key", None)
+        elif rag_store_id is None:
+            rag_store_id = str(uuid4())
+            st.session_state["rag_store_id"] = rag_store_id
+
+        temp_dir = Path(tempfile.gettempdir()) / "langraph_uploads" / rag_store_id
+        temp_dir.mkdir(parents=True, exist_ok=True)
+        pdf_path = temp_dir / file.name
+        pdf_path.write_bytes(file_bytes)
+        st.session_state["pdf_path"] = str(pdf_path)
+
+        st.write("FILE:", file.name)
+        st.write("TYPE:", file.type)
 
 
 with st.form("user_input"):
@@ -64,13 +92,40 @@ with st.form("user_input"):
 if generate:
     if not topic.strip():
         st.error("Enter a topic before generating analysts.")
+    elif st.session_state.get("data_source") in ["upload", "hybrid"] and file is None:
+        st.error("Upload a PDF before generating analysts.")
     else:
         thread_id=str(uuid4())
+        data_source = {
+            "web": "web",
+            "upload": "file",
+            "hybrid": "hybrid",
+        }.get(st.session_state.get("data_source"), "web")
+        graph_input = {
+            "topic": topic.strip(),
+            "max_analysts": max_analysts,
+            "data_source": data_source,
+        }
+
+        if data_source in ["file", "hybrid"]:
+            rag_store_id = st.session_state["rag_store_id"]
+            file_fingerprint = st.session_state["uploaded_file_fingerprint"]
+            pdf_path = Path(st.session_state["pdf_path"])
+
+            try:
+                indexed_rag_key = f"{rag_store_id}:{file_fingerprint}"
+                if st.session_state.get("indexed_rag_key") != indexed_rag_key:
+                    index_pdf(pdf_path, rag_store_id)
+                    st.session_state["indexed_rag_key"] = indexed_rag_key
+            except Exception as exc:
+                st.error(f"Could not index uploaded PDF: {exc}")
+                st.stop()
+
+            graph_input["rag_store_id"] = rag_store_id
+            graph_input["file_data"] = str(pdf_path)
+
         result = graph.invoke(
-            {
-                "topic":topic.strip(),
-                "max_analysts":max_analysts,
-            },
+            graph_input,
             config={
                 "configurable":{
                     "thread_id":thread_id

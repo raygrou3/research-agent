@@ -63,7 +63,7 @@ def intiate_all_interviews(state: ResearchGraphState):
                 "analyst":analyst,
                 "messages":[HumanMessage(content=f"so you said you were writing an article on the topic {topic}")],
                 "data_source":data_source,
-                "file_Data":file_data,
+                "file_data":file_data,
                 "rag_store_id":rag_store_id
             }) for analyst in state.get("analysts")
         ]
